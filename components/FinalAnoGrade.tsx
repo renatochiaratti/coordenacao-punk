@@ -37,6 +37,27 @@ type Dia = {
   linhas: FinalAnoLinha[];
 };
 
+// guarda os horários já salvos, pra não voltarem ao valor antigo ao trocar de aba
+const horariosSalvos: Record<string, string> = {};
+
+function horarioAtual(l: FinalAnoLinha) {
+  return horariosSalvos[l.id] ?? l.horario;
+}
+
+async function salvarHorario(l: FinalAnoLinha, campo: HTMLInputElement) {
+  const valor = campo.value.trim();
+  if (!valor) {
+    campo.value = horarioAtual(l);
+    return;
+  }
+  const { error } = await supabase.from("final_ano_horarios").update({ horario: valor }).eq("id", l.id);
+  if (!error) {
+    horariosSalvos[l.id] = valor;
+  } else if (!String(error.message).startsWith("Seu acesso")) {
+    window.alert("Não consegui salvar o horário. Tenta de novo.");
+  }
+}
+
 function agruparPorDia(linhas: FinalAnoLinha[]): Dia[] {
   const mapa = new Map<string, FinalAnoLinha[]>();
   [...linhas]
@@ -164,13 +185,8 @@ export default function FinalAnoGrade({
                       {editavel ? (
                         <input
                           type="text"
-                          defaultValue={l.horario}
-                          onBlur={(e) => {
-                            const valor = e.target.value.trim();
-                            if (valor) {
-                              supabase.from("final_ano_horarios").update({ horario: valor }).eq("id", l.id);
-                            }
-                          }}
+                          defaultValue={horarioAtual(l)}
+                          onBlur={(e) => salvarHorario(l, e.target)}
                           style={{ ...campoStyle, fontWeight: 800, fontSize: 15, marginBottom: 8 }}
                         />
                       ) : (
@@ -211,13 +227,8 @@ export default function FinalAnoGrade({
                       {editavel ? (
                         <input
                           type="text"
-                          defaultValue={l.horario}
-                          onBlur={(e) => {
-                            const valor = e.target.value.trim();
-                            if (valor) {
-                              supabase.from("final_ano_horarios").update({ horario: valor }).eq("id", l.id);
-                            }
-                          }}
+                          defaultValue={horarioAtual(l)}
+                          onBlur={(e) => salvarHorario(l, e.target)}
                           style={{ ...campoStyle, fontWeight: 800, textAlign: "center", padding: 8 }}
                         />
                       ) : (
