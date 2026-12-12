@@ -3,14 +3,7 @@
 import { useState } from "react";
 import FinalAnoGrade, { type FinalAnoLinha } from "@/components/FinalAnoGrade";
 import type { CalendarioDia } from "@/lib/types";
-
-const CORES: Record<string, string> = {
-  vermelho: "#ef4444",
-  azul: "#3b82f6",
-  laranja: "#ff6a00",
-  verde: "#22c55e",
-  rosa: "#ec4899",
-};
+import CalendarioMeses from "@/components/CalendarioMeses";
 
 type Aba = "final" | "anual";
 
@@ -69,70 +62,7 @@ export default function CalendarioPublico({
 
       {aba === "final" && <FinalAnoGrade linhas={finalAno} editavel={false} />}
 
-      {aba === "anual" && (
-        <div className="card" style={{ padding: 16, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 560 }}>
-            <thead>
-              <tr>
-                {["Dia", "Sábado/Feriado", "Professor 1", "Professor 2"].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      textAlign: "left",
-                      color: "#6c6c72",
-                      fontSize: 10,
-                      textTransform: "uppercase",
-                      fontWeight: 800,
-                      padding: "8px 6px",
-                      borderBottom: "1px solid rgba(255,255,255,0.09)",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dias
-                .filter((d) => d.dia || d.sabado_feriado || d.professor1 || d.professor2)
-                .map((d) => (
-                  <tr key={d.id}>
-                    <td style={tdStyle}>
-                      <div style={celula(d.cor_dia)}>{d.dia}</div>
-                    </td>
-                    <td style={tdStyle}>
-                      <div style={celula(d.cor_feriado)}>{d.sabado_feriado}</div>
-                    </td>
-                    <td style={tdStyle}>
-                      <div style={celula("")}>{d.professor1}</div>
-                    </td>
-                    <td style={tdStyle}>
-                      <div style={celula("")}>{d.professor2}</div>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {aba === "anual" && <CalendarioMeses dias={dias} editavel={false} />}
     </div>
   );
 }
-
-function celula(cor: string): React.CSSProperties {
-  return {
-    padding: 8,
-    borderRadius: 8,
-    minHeight: 34,
-    fontSize: 13,
-    background: cor ? CORES[cor] : "#1f2024",
-    color: cor ? "#0d0d0d" : "#f2f2f0",
-    fontWeight: cor ? 700 : 400,
-    border: `1px solid ${cor ? CORES[cor] : "rgba(255,255,255,0.14)"}`,
-  };
-}
-
-const tdStyle: React.CSSProperties = {
-  padding: 6,
-  borderBottom: "1px solid rgba(255,255,255,0.06)",
-};
