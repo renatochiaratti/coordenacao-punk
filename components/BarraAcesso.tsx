@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { definirNivel } from "@/lib/supabaseClient";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
@@ -14,10 +15,21 @@ export default function BarraAcesso({
 }) {
   definirNivel(nivel);
 
+  const pathname = usePathname();
+  const mostrarVoltar = pathname !== "/" && pathname !== "/login";
+
   async function sair() {
     const sb = criarClienteNavegador();
     await sb.auth.signOut();
     window.location.href = "/login";
+  }
+
+  function voltar() {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/";
+    }
   }
 
   const rotulo =
@@ -56,6 +68,14 @@ export default function BarraAcesso({
         {email} · <span style={{ color: "#ff6a00", fontWeight: 700 }}>{rotulo}</span>
       </span>
       <span style={{ display: "flex", gap: 8 }}>
+        {mostrarVoltar && (
+          <button
+            onClick={voltar}
+            style={{ ...botao, background: "#ff6a00", color: "#0d0d0d" }}
+          >
+            ← Voltar
+          </button>
+        )}
         {papel === "master" && (
           <a href="/admin" style={botao}>
             Painel master
