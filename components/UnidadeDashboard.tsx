@@ -4,20 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import type { Unidade, Treinador, EscalaHorario, CalendarioDia } from "@/lib/types";
 import FinalAnoGrade, { type FinalAnoLinha } from "@/components/FinalAnoGrade";
-
-const CORES: Record<string, string> = {
-  vermelho: "#ef4444",
-  azul: "#3b82f6",
-  laranja: "#ff6a00",
-  verde: "#22c55e",
-  rosa: "#ec4899",
-};
-const ORDEM_CORES = ["", "vermelho", "azul", "laranja", "verde", "rosa"];
-
-function proximaCor(atual: string) {
-  const idx = ORDEM_CORES.indexOf(atual || "");
-  return ORDEM_CORES[(idx + 1) % ORDEM_CORES.length];
-}
+import CalendarioMeses from "@/components/CalendarioMeses";
 
 function normalizarNome(nome: string) {
   return nome
@@ -60,7 +47,6 @@ export default function UnidadeDashboard({
 }) {
   const [secao, setSecao] = useState<Secao>("menu");
   const [listaHorarios, setListaHorarios] = useState(horarios);
-  const [listaDias, setListaDias] = useState(dias);
   const [listaTreinadores, setListaTreinadores] = useState(treinadores);
   const [listaFinalAno, setListaFinalAno] = useState(finalAno);
   const [abaAnual, setAbaAnual] = useState<"calendario" | "final">("calendario");
@@ -73,23 +59,6 @@ export default function UnidadeDashboard({
   async function atualizarHorario(id: string, campo: "horario" | "professor1" | "professor2", valor: string) {
     setListaHorarios((prev) => prev.map((h) => (h.id === id ? { ...h, [campo]: valor } : h)));
     await supabase.from("escala_horarios").update({ [campo]: valor }).eq("id", id);
-  }
-
-  async function atualizarDia(id: string, campo: "dia" | "sabado_feriado" | "professor1" | "professor2", valor: string) {
-    setListaDias((prev) => prev.map((d) => (d.id === id ? { ...d, [campo]: valor } : d)));
-    await supabase.from("calendario_dias").update({ [campo]: valor }).eq("id", id);
-  }
-
-  async function alternarCorDia(item: CalendarioDia) {
-    const cor = proximaCor(item.cor_dia);
-    setListaDias((prev) => prev.map((x) => (x.id === item.id ? { ...x, cor_dia: cor } : x)));
-    await supabase.from("calendario_dias").update({ cor_dia: cor }).eq("id", item.id);
-  }
-
-  async function alternarCorFeriado(item: CalendarioDia) {
-    const cor = proximaCor(item.cor_feriado);
-    setListaDias((prev) => prev.map((x) => (x.id === item.id ? { ...x, cor_feriado: cor } : x)));
-    await supabase.from("calendario_dias").update({ cor_feriado: cor }).eq("id", item.id);
   }
 
   async function salvarFinalAno(id: string, valor: string) {
@@ -141,7 +110,7 @@ export default function UnidadeDashboard({
   const BLOCOS: { id: Secao; titulo: string; subtitulo: string }[] = [
     { id: "professores", titulo: "Professores", subtitulo: `${listaTreinadores.length} ativo(s)` },
     { id: "diaria", titulo: "Escala Diária", subtitulo: `${listaHorarios.length} horários` },
-    { id: "anual", titulo: "Escala Anual", subtitulo: `${listaDias.length} dias` },
+    { id: "anual", titulo: "Escala Anual", subtitulo: `${dias.filter((d) => (d.dia || "").trim() !== "").length} dias` },
   ];
 
   return (
@@ -322,59 +291,9 @@ export default function UnidadeDashboard({
       )}
 
       {secao === "anual" && abaAnual === "calendario" && (
-        <div className="card" style={{ padding: 20, overflowX: "auto" }}>
-          <h2 className="font-extrabold" style={{ color: "#ff6a00", fontSize: 15, marginBottom: 4 }}>Calendário Anual</h2>
-          <p style={{ color: "#9a9a9f", fontSize: 12, marginBottom: 16 }}>70 dias — dê 2 toques na célula pra colorir, 1 toque pra digitar</p>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 620 }}>
-            <thead>
-              <tr>
-                {["Dia", "Sábado/Feriado", "Professor 1", "Professor 2"].map((h) => (
-                  <th key={h} style={{ textAlign: "left", color: "#6c6c72", fontSize: 10, textTransform: "uppercase", fontWeight: 800, padding: "8px 6px", borderBottom: "1px solid rgba(255,255,255,0.09)" }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {listaDias.map((d) => (
-                <tr key={d.id}>
-                  <td style={tdStyle}>
-                    <input
-                      type="text"
-                      defaultValue={d.dia}
-                      onBlur={(e) => atualizarDia(d.id, "dia", e.target.value)}
-                      onDoubleClick={() => alternarCorDia(d)}
-                      style={{
-                        ...campoStyle,
-                        background: d.cor_dia ? CORES[d.cor_dia] : "#1f2024",
-                        color: d.cor_dia ? "#0d0d0d" : "#f2f2f0",
-                        fontWeight: d.cor_dia ? 700 : 400,
-                        borderColor: d.cor_dia ? CORES[d.cor_dia] : "rgba(255,255,255,0.14)",
-                      }}
-                    />
-                  </td>
-                  <td style={tdStyle}>
-                    <input
-                      type="text"
-                      defaultValue={d.sabado_feriado}
-                      placeholder="Ex: Sábado ou Feriado"
-                      onBlur={(e) => atualizarDia(d.id, "sabado_feriado", e.target.value)}
-                      onDoubleClick={() => alternarCorFeriado(d)}
-                      style={{
-                        ...campoStyle,
-                        background: d.cor_feriado ? CORES[d.cor_feriado] : "#1f2024",
-                        color: d.cor_feriado ? "#0d0d0d" : "#f2f2f0",
-                        fontWeight: d.cor_feriado ? 700 : 400,
-                        borderColor: d.cor_feriado ? CORES[d.cor_feriado] : "rgba(255,255,255,0.14)",
-                      }}
-                    />
-                  </td>
-                  <td style={tdStyle}><input type="text" defaultValue={d.professor1} placeholder="Nome" onBlur={(e) => atualizarDia(d.id, "professor1", e.target.value)} style={campoStyle} /></td>
-                  <td style={tdStyle}><input type="text" defaultValue={d.professor2} placeholder="Nome" onBlur={(e) => atualizarDia(d.id, "professor2", e.target.value)} style={campoStyle} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <h2 className="font-extrabold" style={{ color: "#f2f2f0", fontSize: 16, marginBottom: 12 }}>Calendário Anual</h2>
+          <CalendarioMeses dias={dias} editavel={true} />
         </div>
       )}
 
@@ -501,9 +420,4 @@ const campoStyle: React.CSSProperties = {
   color: "#f2f2f0",
   fontSize: 13,
   colorScheme: "dark",
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: 6,
-  borderBottom: "1px solid rgba(255,255,255,0.06)",
 };
