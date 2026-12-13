@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { obterAcesso, podeVerUnidade } from "@/lib/acesso";
 import TreinadorDashboard from "@/components/TreinadorDashboard";
 import { notFound } from "next/navigation";
@@ -9,6 +9,8 @@ export const revalidate = 0;
 export default async function TreinadorPage({ params }: { params: { token: string } }) {
   const acesso = await obterAcesso();
   if (!acesso) redirect("/login");
+
+  const supabase = criarClienteServidor();
 
   const { data: treinador } = await supabase
     .from("treinadores")
