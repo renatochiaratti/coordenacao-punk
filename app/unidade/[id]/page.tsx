@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { obterAcesso, podeVerUnidade } from "@/lib/acesso";
 import UnidadeDashboard from "@/components/UnidadeDashboard";
 import type { FinalAnoLinha } from "@/components/FinalAnoGrade";
@@ -10,6 +10,8 @@ export const revalidate = 0;
 export default async function UnidadePage({ params }: { params: { id: string } }) {
   const acesso = await obterAcesso();
   if (!acesso) redirect("/login");
+
+  const supabase = criarClienteServidor();
   if (!podeVerUnidade(acesso, params.id)) redirect("/");
 
   const { data: unidade } = await supabase.from("unidades").select("*").eq("id", params.id).single();
