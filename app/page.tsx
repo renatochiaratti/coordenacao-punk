@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { obterAcesso, podeVerUnidade } from "@/lib/acesso";
 import type { Treinador, Unidade } from "@/lib/types";
 import PainelGeral from "@/components/PainelGeral";
@@ -9,6 +9,8 @@ export const revalidate = 0;
 export default async function HomePage() {
   const acesso = await obterAcesso();
   if (!acesso) redirect("/login");
+
+  const supabase = criarClienteServidor();
 
   const { data: unidades } = await supabase.from("unidades").select("*").order("nome");
   const { data: treinadores } = await supabase
