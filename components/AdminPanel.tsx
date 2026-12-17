@@ -135,6 +135,18 @@ export default function AdminPanel({
     }
   }
 
+  async function excluirPessoa(p: Perfil) {
+    const quem = p.nome || p.email;
+    if (!confirm(`Excluir o acesso de ${quem}?\n\nA pessoa perde o login e todos os acessos. Para voltar, só com um novo convite.`)) return;
+    const { error } = await sb.rpc("excluir_usuario", { alvo: p.id });
+    if (error) {
+      alert("Não foi possível excluir: " + error.message);
+      return;
+    }
+    setPerfis((prev) => prev.filter((x) => x.id !== p.id));
+    setAcessos((prev) => prev.filter((a) => a.perfil_id !== p.id));
+  }
+
   async function sair() {
     await sb.auth.signOut();
     window.location.href = "/login";
@@ -262,6 +274,12 @@ export default function AdminPanel({
               />
               {p.ativo ? "Acesso ativo" : "Acesso bloqueado"}
             </label>
+            <button
+              onClick={() => excluirPessoa(p)}
+              style={{ ...botao, background: "#2a1010", color: "#ff6b6b", border: "1px solid #5a1f1f" }}
+            >
+              Excluir acesso
+            </button>
           </div>
         ))}
       </div>
